@@ -5,6 +5,116 @@ document.addEventListener('DOMContentLoaded', () => {
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ==============================================================
+     0. CENTRALIZED LIGHT / DARK / SYSTEM THEME CONTROLLER
+     ============================================================== */
+  const THEME_STORAGE_KEY = 'mz-theme';
+  const systemLightQuery = window.matchMedia('(prefers-color-scheme: light)');
+  let themeTransitionTimer = null;
+
+  function resolveEffectiveTheme(mode) {
+    if (mode === 'system') {
+      return systemLightQuery.matches ? 'light' : 'dark';
+    }
+    return mode === 'light' ? 'light' : 'dark';
+  }
+
+  function getSavedThemeMode() {
+    try {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+    } catch {
+      // Ignore storage access errors in private browsing
+    }
+    return 'dark';
+  }
+
+  function syncThemeControls(mode, effectiveTheme) {
+    const nextThemeLabel = effectiveTheme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode';
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+      btn.setAttribute('aria-label', nextThemeLabel);
+      btn.setAttribute('title', nextThemeLabel);
+      btn.setAttribute('aria-pressed', String(effectiveTheme === 'light'));
+    });
+
+    document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+      const choice = btn.getAttribute('data-theme-choice');
+      btn.setAttribute('aria-pressed', String(choice === mode));
+    });
+
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute('content', effectiveTheme === 'light' ? '#F5F3EF' : '#101010');
+    }
+  }
+
+  function applyTheme(mode, { animate = false, persist = true } = {}) {
+    const normalizedMode = mode === 'light' || mode === 'dark' || mode === 'system' ? mode : 'dark';
+    const effectiveTheme = resolveEffectiveTheme(normalizedMode);
+    const root = document.documentElement;
+
+    if (animate && !prefersReducedMotion) {
+      root.classList.add('theme-transitioning');
+      if (themeTransitionTimer) window.clearTimeout(themeTransitionTimer);
+      themeTransitionTimer = window.setTimeout(() => {
+        root.classList.remove('theme-transitioning');
+      }, 340);
+    }
+
+    root.dataset.theme = effectiveTheme;
+    root.dataset.themeMode = normalizedMode;
+    syncThemeControls(normalizedMode, effectiveTheme);
+
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, normalizedMode);
+      } catch {
+        // Ignore storage write errors
+      }
+    }
+  }
+
+  // Initial sync without animation flash (early head script already set dataset.theme)
+  applyTheme(getSavedThemeMode(), { animate: false, persist: false });
+
+  // Desktop Navbar Sun/Moon Toggle
+  document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const currentEffective = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+      const nextMode = currentEffective === 'light' ? 'dark' : 'light';
+      applyTheme(nextMode, { animate: true, persist: true });
+    });
+  });
+
+  // Mobile Menu Segmented Control (Light | Dark | System) — keeps mobile drawer open
+  document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const chosenMode = btn.getAttribute('data-theme-choice');
+      if (!chosenMode) return;
+      applyTheme(chosenMode, { animate: true, persist: true });
+    });
+  });
+
+  // Live sync with OS theme changes when System Mode is active
+  const onSystemThemeChange = () => {
+    if (getSavedThemeMode() === 'system') {
+      applyTheme('system', { animate: true, persist: false });
+    }
+  };
+  if (typeof systemLightQuery.addEventListener === 'function') {
+    systemLightQuery.addEventListener('change', onSystemThemeChange);
+  } else if (typeof systemLightQuery.addListener === 'function') {
+    systemLightQuery.addListener(onSystemThemeChange);
+  }
+
+  // Keep multiple open tabs synchronized seamlessly
+  window.addEventListener('storage', (e) => {
+    if (e.key === THEME_STORAGE_KEY) {
+      applyTheme(getSavedThemeMode(), { animate: true, persist: false });
+    }
+  });
+
+  /* ==============================================================
      1. STICKY HEADER & ACCESSIBLE DROPDOWN / MOBILE DRAWER
      ============================================================== */
   const header = document.querySelector('.site-header');
@@ -52,6 +162,27 @@ document.addEventListener('DOMContentLoaded', () => {
       mobileDrawer.classList.toggle('open', open);
       mobileBtn.setAttribute('aria-expanded', String(open));
       document.body.style.overflow = open ? 'hidden' : '';
+
+      if (open && !prefersReducedMotion && typeof window.gsap !== 'undefined') {
+        const drawerItems = mobileDrawer.querySelectorAll(
+          '.mobile-nav-link, .mobile-services-toggle, .mobile-theme-section, .mobile-drawer-actions .btn'
+        );
+        if (drawerItems.length) {
+          window.gsap.fromTo(
+            drawerItems,
+            { x: -14, opacity: 0 },
+            {
+              x: 0,
+              opacity: 1,
+              duration: 0.36,
+              stagger: 0.045,
+              ease: 'power2.out',
+              clearProps: 'transform,opacity',
+              overwrite: 'auto',
+            }
+          );
+        }
+      }
     };
 
     mobileBtn.addEventListener('click', () => toggleDrawer());
@@ -99,7 +230,16 @@ document.addEventListener('DOMContentLoaded', () => {
       handle.style.left = `${clamped}%`;
     };
 
+    const setDragging = (active) => {
+      slider.classList.toggle('is-dragging', active);
+    };
+
     range.addEventListener('input', (e) => update(e.target.value));
+    range.addEventListener('pointerdown', () => setDragging(true));
+    range.addEventListener('pointerup', () => setDragging(false));
+    range.addEventListener('pointercancel', () => setDragging(false));
+    range.addEventListener('blur', () => setDragging(false));
+    window.addEventListener('pointerup', () => setDragging(false), { passive: true });
     update(range.value || 50);
   }
 
@@ -111,44 +251,58 @@ document.addEventListener('DOMContentLoaded', () => {
   if (showcaseTabs.length > 0 && homeSlider) {
     const cases = {
       collision: {
-        before: 'images/accidental-repairs.jpg',
-        beforeAlt: 'Front-end accident damage before restoration at MZ Autoworks',
-        after: 'images/repaired-mercedes.webp',
-        afterAlt: 'Restored glossy finish after collision repair and painting',
-        title: 'Front-End Accident Restoration',
-        meta: 'Collision Repair · Bandra & Juhu Workshop',
+        before: '/images/workshop/front-bumper-collision-before.jpg',
+        beforeAlt: 'Silver hatchback front bumper and left fender collision damage before repair at MZ AutoWorks Juhu',
+        after: '/images/workshop/front-bumper-collision-after.jpg',
+        afterAlt: 'Same silver hatchback after front bumper collision restoration and color-matched painting at MZ AutoWorks Juhu',
+        title: 'Front Bumper & Fender Collision Restoration',
+        meta: 'Accident Repair · Juhu, Mumbai Workshop',
         steps: [
-          'Complete damage & frame alignment assessment',
-          'Body panel reshaping and OEM-quality fitment',
-          'Computerized color matching & clear coat finish',
+          'Complete damage & headlamp mounting alignment assessment',
+          'Front bumper reshaping, fender restoration, and OEM-grade fitment',
+          'Computerized metallic silver color match & UV clear coat finish',
         ],
         cta: 'get-a-quote.html?service=Accident+Repair',
       },
       denting: {
-        before: 'images/car-denting-4.png',
-        beforeAlt: 'Door dent removal using precision puller tools',
-        after: 'images/car-painting-5.jpg',
-        afterAlt: 'Smooth factory-finish paint restoration',
-        title: 'Door Panel Denting & Paint Match',
+        before: '/images/workshop/door-dent-repair-before.jpg',
+        beforeAlt: 'Crimson red sedan side door dent and paint transfer scrape before denting and painting at MZ AutoWorks Juhu',
+        after: '/images/workshop/door-dent-repair-after.jpg',
+        afterAlt: 'Same crimson red sedan after precision door dent pulling and seamless metallic repainting at MZ AutoWorks Juhu',
+        title: 'Side Door Dent Pulling & Seamless Repaint',
         meta: 'Denting & Painting · Seamless Panel Blending',
         steps: [
-          'Paintless & panel dent removal without unnecessary replacement',
-          'Surface leveling, primer coat, and dust-free prep',
-          '100% computerized color match and UV clear coat',
+          'Precision metal dent pulling without unnecessary door replacement',
+          'Body line crease restoration, primer sealing, and dust-free prep',
+          '100% computerized crimson color match and protective clear coat',
         ],
         cta: 'get-a-quote.html?service=Car+Denting+%26+Painting',
       },
-      polish: {
-        before: 'images/car-denting-2.jpg',
-        beforeAlt: 'Body panel prep and surface restoration stage',
-        after: 'images/polish-final.jpg',
-        afterAlt: 'Mirror-gloss black paint finish after multi-stage correction',
-        title: 'Scratch Removal & Mirror Gloss Polish',
-        meta: 'Paint Correction · Multi-Stage Machine Polishing',
+      painting: {
+        before: '/images/workshop/full-body-painting-before.jpg',
+        beforeAlt: 'Blue SUV with faded sun-oxidized paint and peeling clear coat before full body painting at MZ AutoWorks Juhu',
+        after: '/images/workshop/full-body-painting-after.jpg',
+        afterAlt: 'Same blue SUV after complete oven-baked metallic sapphire blue full body painting at MZ AutoWorks Juhu',
+        title: 'Full Body Repaint & Oven-Baked Curing',
+        meta: 'Full Body Painting · 3-Year Paint Warranty',
         steps: [
-          'Deep wash and surface decontamination',
-          'Multi-stage compound & swirl mark elimination',
-          'High-gloss sealant protection for lasting depth',
+          'Full exterior sanding, dent leveling, and anti-corrosion primer',
+          'Multi-layer metallic base coat inside dust-controlled paint booth',
+          'Oven-baked clear coat curing backed by a 3-year paint warranty',
+        ],
+        cta: 'get-a-quote.html?service=Full+Body+Painting',
+      },
+      polish: {
+        before: '/images/workshop/scratch-removal-polish-before.jpg',
+        beforeAlt: 'Black luxury sedan hood with swirl marks, haze, and surface scratches before polishing at MZ AutoWorks Juhu',
+        after: '/images/workshop/scratch-removal-polish-after.jpg',
+        afterAlt: 'Same black luxury sedan hood with mirror-gloss reflection after multi-stage paint correction at MZ AutoWorks Juhu',
+        title: 'Scratch Removal & Mirror Gloss Correction',
+        meta: 'Scratch Removal & Polish · Multi-Stage Paint Correction',
+        steps: [
+          'Two-bucket wash and clay bar surface decontamination',
+          'Multi-stage machine compounding & swirl mark elimination',
+          'Mirror-gloss refinement and protective wax sealant application',
         ],
         cta: 'get-a-quote.html?service=Scratch+Removal+%26+Polish',
       },
@@ -157,6 +311,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const beforeImg = homeSlider.querySelector('.ba-before-layer img');
     const afterImg = homeSlider.querySelector('.ba-after-layer img');
     const rangeInput = homeSlider.querySelector('.ba-range-input');
+    const infoPanel = homeSlider.closest('.ba-showcase-grid')?.querySelector('.ba-info-panel');
     const titleEl = document.getElementById('homeBaTitle');
     const metaEl = document.getElementById('homeBaMeta');
     const listEl = document.getElementById('homeBaList');
@@ -166,7 +321,7 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.addEventListener('click', () => {
         const key = btn.getAttribute('data-ba-case');
         const item = cases[key];
-        if (!item) return;
+        if (!item || btn.classList.contains('active')) return;
 
         showcaseTabs.forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
@@ -191,6 +346,29 @@ document.addEventListener('DOMContentLoaded', () => {
           rangeInput.value = '50';
           rangeInput.dispatchEvent(new Event('input'));
         }
+
+        if (!prefersReducedMotion && typeof window.gsap !== 'undefined') {
+          window.gsap.fromTo(
+            [beforeImg, afterImg].filter(Boolean),
+            { opacity: 0.45 },
+            { opacity: 1, duration: 0.42, ease: 'power2.out', clearProps: 'opacity', overwrite: 'auto' }
+          );
+          if (infoPanel) {
+            window.gsap.fromTo(
+              infoPanel.children,
+              { y: 12, opacity: 0 },
+              {
+                y: 0,
+                opacity: 1,
+                duration: 0.44,
+                stagger: 0.055,
+                ease: 'power3.out',
+                clearProps: 'transform,opacity',
+                overwrite: 'auto',
+              }
+            );
+          }
+        }
       });
     });
   }
@@ -207,8 +385,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let activeService = 'all';
     let activeVehicle = 'all';
 
-    const applyFilters = () => {
-      let visibleCount = 0;
+    const applyFilters = (animate) => {
+      const visibleCards = [];
       workCards.forEach((card) => {
         const cardService = card.getAttribute('data-service') || '';
         const cardVehicle = card.getAttribute('data-vehicle') || 'all';
@@ -216,10 +394,28 @@ document.addEventListener('DOMContentLoaded', () => {
         const matchVehicle = activeVehicle === 'all' || cardVehicle === activeVehicle || cardVehicle === 'all';
         const show = matchService && matchVehicle;
         card.classList.toggle('is-hidden', !show);
-        if (show) visibleCount += 1;
+        if (show) visibleCards.push(card);
       });
       if (emptyWorkState) {
-        emptyWorkState.style.display = visibleCount === 0 ? 'block' : 'none';
+        emptyWorkState.style.display = visibleCards.length === 0 ? 'block' : 'none';
+      }
+      if (animate && visibleCards.length > 0 && !prefersReducedMotion && typeof window.gsap !== 'undefined') {
+        window.gsap.fromTo(
+          visibleCards,
+          { y: 18, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.42,
+            stagger: 0.055,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            overwrite: 'auto',
+          }
+        );
+      }
+      if (typeof window.ScrollTrigger !== 'undefined') {
+        window.ScrollTrigger.refresh();
       }
     };
 
@@ -228,14 +424,14 @@ document.addEventListener('DOMContentLoaded', () => {
         activeService = btn.getAttribute('data-filter-service') || 'all';
         serviceFilterBtns.forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        applyFilters();
+        applyFilters(true);
       });
     });
 
     if (vehicleFilterSelect) {
       vehicleFilterSelect.addEventListener('change', (e) => {
         activeVehicle = e.target.value || 'all';
-        applyFilters();
+        applyFilters(true);
       });
     }
   }
@@ -328,14 +524,28 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ==============================================================
-     5. FAQ ACCORDION
+     5. FAQ ACCORDION (GPU-Friendly Grid Reveal + ScrollTrigger Sync)
      ============================================================== */
+  document.querySelectorAll('.faq-panel').forEach((panel) => {
+    if (!panel.querySelector('.faq-panel-inner')) {
+      const inner = document.createElement('div');
+      inner.className = 'faq-panel-inner';
+      while (panel.firstChild) {
+        inner.appendChild(panel.firstChild);
+      }
+      panel.appendChild(inner);
+    }
+  });
+
   document.querySelectorAll('.faq-trigger').forEach((trigger) => {
     trigger.addEventListener('click', () => {
       const item = trigger.closest('.faq-item');
       if (!item) return;
       const isOpen = item.classList.toggle('open');
       trigger.setAttribute('aria-expanded', String(isOpen));
+      if (typeof window.ScrollTrigger !== 'undefined') {
+        window.setTimeout(() => window.ScrollTrigger.refresh(), 380);
+      }
     });
   });
 
@@ -526,7 +736,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (hasError) {
         if (statusBox) {
           statusBox.className = 'form-status error visible';
-          statusBox.innerHTML = `<div class="form-status-title"><i class="fas fa-exclamation-circle"></i> Please check the highlighted fields</div><p style="color:#FECACA;font-size:0.88rem;">Complete all required details so we can prepare an accurate estimate.</p>`;
+          statusBox.innerHTML = `<div class="form-status-title"><i class="fas fa-exclamation-circle"></i> Please check the highlighted fields</div><p style="color:inherit;font-size:0.88rem;">Complete all required details so we can prepare an accurate estimate.</p>`;
         }
         return;
       }
@@ -551,7 +761,7 @@ document.addEventListener('DOMContentLoaded', () => {
           }
           if (statusBox) {
             statusBox.className = 'form-status error visible';
-            statusBox.innerHTML = `<div class="form-status-title"><i class="fas fa-exclamation-circle"></i> Could not submit request</div><p style="color:#FECACA;font-size:0.88rem;">${data.message || 'Please review your entries and try again.'}</p>`;
+            statusBox.innerHTML = `<div class="form-status-title"><i class="fas fa-exclamation-circle"></i> Could not submit request</div><p style="color:inherit;font-size:0.88rem;">${data.message || 'Please review your entries and try again.'}</p>`;
           }
           return;
         }
@@ -560,13 +770,18 @@ document.addEventListener('DOMContentLoaded', () => {
           statusBox.className = 'form-status success visible';
           statusBox.innerHTML = `
             <div class="form-status-title"><i class="fas fa-check-circle"></i> Quote Request Received — Ref: ${data.referenceId}</div>
-            <p style="color:#DCFCE7;font-size:0.9rem;margin-bottom:0.85rem;">${data.message}</p>
+            <p style="color:inherit;font-size:0.9rem;margin-bottom:0.85rem;">${data.message}</p>
             <div style="display:flex;flex-wrap:wrap;gap:0.65rem;">
               <a href="${data.whatsappUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm"><i class="fab fa-whatsapp"></i> Share Photos &amp; Ref on WhatsApp</a>
               <a href="tel:+917718071864" class="btn btn-outline btn-sm"><i class="fas fa-phone"></i> Call +91 77180 71864</a>
             </div>
           `;
         }
+        trackEvent('quote_form_submit', {
+          service_type: payload.service,
+          vehicle_brand: payload.brand,
+          reference_id: data.referenceId,
+        });
         quoteForm.reset();
         selectedFiles = [];
         renderPreviews();
@@ -575,7 +790,7 @@ document.addEventListener('DOMContentLoaded', () => {
           statusBox.className = 'form-status error visible';
           statusBox.innerHTML = `
             <div class="form-status-title"><i class="fas fa-wifi"></i> Connection issue</div>
-            <p style="color:#FECACA;font-size:0.88rem;">We could not reach the server right now. Please try again or call us directly at <a href="tel:+917718071864" style="text-decoration:underline;color:#FFFFFF;">+91 77180 71864</a>.</p>
+            <p style="color:inherit;font-size:0.88rem;">We could not reach the server right now. Please try again or call us directly at <a href="tel:+917718071864" style="text-decoration:underline;color:inherit;font-weight:700;">+91 77180 71864</a>.</p>
           `;
         }
       } finally {
@@ -671,7 +886,7 @@ document.addEventListener('DOMContentLoaded', () => {
           }
           if (statusBox) {
             statusBox.className = 'form-status error visible';
-            statusBox.innerHTML = `<div class="form-status-title"><i class="fas fa-exclamation-circle"></i> Submission error</div><p style="color:#FECACA;font-size:0.88rem;">${data.message || 'Please check the form fields.'}</p>`;
+            statusBox.innerHTML = `<div class="form-status-title"><i class="fas fa-exclamation-circle"></i> Submission error</div><p style="color:inherit;font-size:0.88rem;">${data.message || 'Please check the form fields.'}</p>`;
           }
           return;
         }
@@ -680,15 +895,19 @@ document.addEventListener('DOMContentLoaded', () => {
           statusBox.className = 'form-status success visible';
           statusBox.innerHTML = `
             <div class="form-status-title"><i class="fas fa-check-circle"></i> Message Sent — Ref: ${data.referenceId}</div>
-            <p style="color:#DCFCE7;font-size:0.9rem;margin-bottom:0.85rem;">${data.message}</p>
+            <p style="color:inherit;font-size:0.9rem;margin-bottom:0.85rem;">${data.message}</p>
             <a href="${data.whatsappUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm"><i class="fab fa-whatsapp"></i> Continue on WhatsApp</a>
           `;
         }
+        trackEvent('contact_form_submit', {
+          service_type: payload.service || 'General',
+          reference_id: data.referenceId,
+        });
         contactForm.reset();
       } catch (err) {
         if (statusBox) {
           statusBox.className = 'form-status error visible';
-          statusBox.innerHTML = `<div class="form-status-title"><i class="fas fa-wifi"></i> Connection issue</div><p style="color:#FECACA;font-size:0.88rem;">Please try again or call us directly at +91 77180 71864.</p>`;
+          statusBox.innerHTML = `<div class="form-status-title"><i class="fas fa-wifi"></i> Connection issue</div><p style="color:inherit;font-size:0.88rem;">Please try again or call us directly at +91 77180 71864.</p>`;
         }
       } finally {
         if (submitBtn) {
@@ -700,23 +919,795 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ==============================================================
-     8. SUBTLE RESTRAINED GSAP SCROLL REVEALS (With Safe Fallback)
+     8. MZ AUTOWORKS PREMIUM GSAP MOTION CHOREOGRAPHY ENGINE
      ============================================================== */
-  if (!prefersReducedMotion && typeof window.gsap !== 'undefined' && typeof window.ScrollTrigger !== 'undefined') {
-    window.gsap.registerPlugin(window.ScrollTrigger);
-    window.gsap.utils.toArray('.reveal').forEach((el) => {
-      window.gsap.from(el, {
-        y: 22,
-        opacity: 0,
-        duration: 0.55,
+  function initMotionSystem() {
+    if (prefersReducedMotion || typeof window.gsap === 'undefined' || typeof window.ScrollTrigger === 'undefined') {
+      return;
+    }
+
+    const gsap = window.gsap;
+    const ScrollTrigger = window.ScrollTrigger;
+    gsap.registerPlugin(ScrollTrigger);
+
+    // Subtle multi-page fade transition on internal navigation
+    window.addEventListener('pageshow', () => {
+      document.body.classList.remove('mz-page-leaving');
+      const mainEl = document.querySelector('main');
+      if (mainEl) {
+        mainEl.style.opacity = '';
+        mainEl.style.transform = '';
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      const link = e.target.closest('a[href]');
+      if (!link) return;
+      if (link.target === '_blank' || link.hasAttribute('download')) return;
+
+      const rawHref = link.getAttribute('href') || '';
+      if (
+        !rawHref ||
+        rawHref.startsWith('#') ||
+        rawHref.startsWith('tel:') ||
+        rawHref.startsWith('mailto:') ||
+        rawHref.startsWith('javascript:')
+      ) {
+        return;
+      }
+
+      let destUrl;
+      try {
+        destUrl = new URL(link.href, window.location.href);
+      } catch {
+        return;
+      }
+      if (destUrl.origin !== window.location.origin) return;
+      if (destUrl.pathname === window.location.pathname && destUrl.search === window.location.search && destUrl.hash) {
+        return;
+      }
+
+      e.preventDefault();
+      document.body.classList.add('mz-page-leaving');
+      window.setTimeout(() => {
+        window.location.href = destUrl.href;
+      }, 210);
+    });
+
+    // Helper: Mark animated elements so fallback .reveal never duplicates triggers
+    const markAnimated = (nodes) => {
+      if (!nodes) return;
+      const list = nodes instanceof Element ? [nodes] : Array.from(nodes);
+      list.forEach((node) => {
+        if (node && node.dataset) {
+          node.dataset.mzAnimated = '1';
+        }
+      });
+    };
+
+    // Helper: Accessible line-by-line mask wrapper for display headings
+    const splitHeadingLines = (heading) => {
+      if (!heading) return [];
+      if (heading.dataset.mzSplit === '1') {
+        return Array.from(heading.querySelectorAll('.mz-line-inner'));
+      }
+
+      const plainText = (heading.textContent || '').replace(/\s+/g, ' ').trim();
+      if (plainText && !heading.getAttribute('aria-label')) {
+        heading.setAttribute('aria-label', plainText);
+      }
+
+      // Split on explicit <br> breaks when present, otherwise wrap whole heading as a single line mask
+      const rawHtml = heading.innerHTML.trim();
+      const segments = rawHtml.split(/<br\s*\/?>/i).map((seg) => seg.trim()).filter(Boolean);
+      if (segments.length === 0) return [];
+
+      heading.innerHTML = segments
+        .map(
+          (seg, idx) =>
+            `<span class="mz-line-mask" aria-hidden="true"><span class="mz-line-inner">${seg}</span></span>${
+              idx < segments.length - 1 ? '<br>' : ''
+            }`
+        )
+        .join('');
+      heading.dataset.mzSplit = '1';
+      return Array.from(heading.querySelectorAll('.mz-line-inner'));
+    };
+
+    // Helper: Animate ONLY existing verified numeric figures (preserves exact formatting & suffix)
+    const animateCountUp = (el, delaySec = 0) => {
+      if (!el || el.dataset.mzCounted === '1') return;
+      const originalText = (el.textContent || '').trim();
+      const match = originalText.match(/^([\d,]+)(.*)$/);
+      if (!match) return;
+
+      const rawNumStr = match[1];
+      const suffix = match[2] || '';
+      const targetVal = parseInt(rawNumStr.replace(/,/g, ''), 10);
+      if (!Number.isFinite(targetVal) || targetVal <= 0) return;
+
+      const useCommas = rawNumStr.includes(',');
+      el.dataset.mzCounted = '1';
+
+      const counter = { val: 0 };
+      gsap.to(counter, {
+        val: targetVal,
+        duration: 1.35,
+        delay: delaySec,
         ease: 'power2.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: el,
-          start: 'top 90%',
-          once: true,
+        onUpdate: () => {
+          const rounded = Math.round(counter.val);
+          const formatted = useCommas ? rounded.toLocaleString('en-US') : String(rounded);
+          el.textContent = `${formatted}${suffix}`;
+        },
+        onComplete: () => {
+          el.textContent = originalText;
         },
       });
-    });
+    };
+
+    // Responsive matchMedia ensures tailored motion for desktop, tablet, and mobile
+    const mm = gsap.matchMedia();
+
+    mm.add(
+      {
+        isDesktop: '(min-width: 1024px)',
+        isTablet: '(min-width: 640px) and (max-width: 1023px)',
+        isMobile: '(max-width: 639px)',
+        canHover: '(hover: hover) and (pointer: fine)',
+      },
+      (context) => {
+        const { isDesktop, isMobile, canHover } = context.conditions;
+        const cleanups = [];
+
+        // 1. NAVBAR ENTRANCE
+        const siteHeader = document.querySelector('.site-header');
+        if (siteHeader) {
+          gsap.from(siteHeader, {
+            y: -12,
+            opacity: 0,
+            duration: 0.65,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+          });
+        }
+
+        // 2. HOMEPAGE CINEMATIC HERO CHOREOGRAPHY
+        const homeHero = document.querySelector('.home-hero');
+        if (homeHero) {
+          const heroImg = homeHero.querySelector('.home-hero-img');
+          const heroKicker = homeHero.querySelector('.hero-kicker');
+          const heroTitle = homeHero.querySelector('.home-hero-title');
+          const heroSubtitle = homeHero.querySelector('.home-hero-subtitle');
+          const heroBtns = homeHero.querySelectorAll('.hero-cta-group .btn');
+          const heroPillars = homeHero.querySelectorAll('.hero-pillars .hero-pillar');
+          const titleLines = splitHeadingLines(heroTitle);
+
+          const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+          if (heroImg) {
+            heroTl.fromTo(
+              heroImg,
+              isMobile ? { opacity: 0.25 } : { opacity: 0.22, scale: 1.045 },
+              {
+                opacity: 1,
+                scale: 1,
+                duration: isMobile ? 0.9 : 1.4,
+                ease: 'power2.out',
+                clearProps: 'transform,opacity',
+              },
+              0.04
+            );
+          }
+
+          if (heroKicker) {
+            heroTl.from(
+              heroKicker,
+              { y: 14, opacity: 0, duration: 0.58, clearProps: 'transform,opacity' },
+              0.16
+            );
+          }
+
+          if (titleLines.length) {
+            heroTl.from(
+              titleLines,
+              {
+                yPercent: 108,
+                opacity: 0,
+                duration: isMobile ? 0.78 : 1.0,
+                stagger: 0.12,
+                ease: 'power4.out',
+                clearProps: 'transform,opacity',
+              },
+              0.24
+            );
+          }
+
+          if (heroSubtitle) {
+            heroTl.from(
+              heroSubtitle,
+              { y: 20, opacity: 0, duration: 0.72, clearProps: 'transform,opacity' },
+              0.54
+            );
+          }
+
+          if (heroBtns.length) {
+            heroTl.from(
+              heroBtns,
+              {
+                y: 16,
+                scale: 0.96,
+                opacity: 0,
+                duration: 0.62,
+                stagger: 0.1,
+                ease: 'power3.out',
+                clearProps: 'transform,opacity',
+              },
+              0.68
+            );
+          }
+
+          if (heroPillars.length) {
+            heroTl.from(
+              heroPillars,
+              {
+                y: 14,
+                opacity: 0,
+                duration: 0.56,
+                stagger: 0.08,
+                clearProps: 'transform,opacity',
+              },
+              0.84
+            );
+          }
+        }
+
+        // 3. SUBPAGE HERO CHOREOGRAPHY (.page-hero)
+        const pageHero = document.querySelector('.page-hero');
+        if (pageHero) {
+          const bgImg = pageHero.querySelector('.page-hero-bg img');
+          const breadcrumb = pageHero.querySelector('.breadcrumb');
+          const eyebrow = pageHero.querySelector('.section-eyebrow');
+          const h1 = pageHero.querySelector('h1');
+          const lead = pageHero.querySelector('p');
+          const actions = pageHero.querySelectorAll('.page-hero-actions .btn');
+          const h1Lines = splitHeadingLines(h1);
+
+          const subTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+          if (bgImg) {
+            subTl.fromTo(
+              bgImg,
+              isMobile ? { opacity: 0 } : { opacity: 0, scale: 1.06 },
+              { opacity: 0.34, scale: isDesktop ? 1.05 : 1, duration: 1.1, ease: 'power2.out' },
+              0.04
+            );
+          }
+          if (breadcrumb) {
+            subTl.from(breadcrumb, { y: 10, opacity: 0, duration: 0.48, clearProps: 'transform,opacity' }, 0.1);
+          }
+          if (eyebrow) {
+            subTl.from(eyebrow, { x: -12, opacity: 0, duration: 0.5, clearProps: 'transform,opacity' }, 0.16);
+          }
+          if (h1Lines.length) {
+            subTl.from(
+              h1Lines,
+              {
+                yPercent: 105,
+                opacity: 0,
+                duration: 0.85,
+                stagger: 0.1,
+                ease: 'power4.out',
+                clearProps: 'transform,opacity',
+              },
+              0.22
+            );
+          }
+          if (lead) {
+            subTl.from(lead, { y: 18, opacity: 0, duration: 0.68, clearProps: 'transform,opacity' }, 0.42);
+          }
+          if (actions.length) {
+            subTl.from(
+              actions,
+              { y: 14, opacity: 0, duration: 0.56, stagger: 0.09, clearProps: 'transform,opacity' },
+              0.52
+            );
+          }
+
+          // Subtle desktop-only parallax on subpage hero background
+          if (isDesktop && bgImg) {
+            gsap.to(bgImg, {
+              yPercent: 7,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: pageHero,
+                start: 'top top',
+                end: 'bottom top',
+                scrub: 0.7,
+              },
+            });
+          }
+        }
+
+        // 4. TRUST STRIP & VERIFIED STAT COUNT-UP
+        document.querySelectorAll('.trust-strip').forEach((strip) => {
+          const items = strip.querySelectorAll('.trust-item');
+          if (!items.length) return;
+          markAnimated([strip, ...items]);
+
+          const numNodes = strip.querySelectorAll('.trust-text strong, .trust-text span');
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: strip,
+              start: 'top 92%',
+              once: true,
+            },
+          });
+
+          tl.from(items, {
+            y: 18,
+            opacity: 0,
+            duration: 0.64,
+            stagger: 0.085,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+          });
+
+          tl.add(() => {
+            numNodes.forEach((node, idx) => {
+              if (/^\d[\d,]*\+/.test((node.textContent || '').trim())) {
+                animateCountUp(node, idx * 0.08);
+              }
+            });
+          }, 0.12);
+        });
+
+        // 5. SECTION HEADERS & EYEBROWS
+        document.querySelectorAll('.section-header, .section-split-header').forEach((hdr) => {
+          if (
+            hdr.dataset.mzAnimated === '1' ||
+            (hdr.closest('.section-split-header') && hdr.classList.contains('section-header'))
+          ) {
+            return;
+          }
+          markAnimated(hdr);
+          const nestedHeader = hdr.querySelector('.section-header');
+          if (nestedHeader) markAnimated(nestedHeader);
+
+          const eyebrow = hdr.querySelector('.section-eyebrow');
+          const heading = hdr.querySelector('h2, h3');
+          const desc = hdr.querySelector('p');
+          const sideAction = hdr.classList.contains('section-split-header')
+            ? hdr.querySelector(':scope > .btn, :scope > a')
+            : null;
+
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: hdr,
+              start: 'top 87%',
+              once: true,
+            },
+          });
+
+          if (eyebrow) {
+            tl.from(eyebrow, { x: -14, opacity: 0, duration: 0.52, ease: 'power3.out', clearProps: 'transform,opacity' }, 0);
+          }
+          if (heading) {
+            tl.from(heading, { y: 24, opacity: 0, duration: 0.78, ease: 'power3.out', clearProps: 'transform,opacity' }, 0.08);
+          }
+          if (desc) {
+            tl.from(desc, { y: 16, opacity: 0, duration: 0.66, ease: 'power3.out', clearProps: 'transform,opacity' }, 0.18);
+          }
+          if (sideAction) {
+            tl.from(sideAction, { y: 14, opacity: 0, duration: 0.58, ease: 'power3.out', clearProps: 'transform,opacity' }, 0.2);
+          }
+        });
+
+        // 6. STAGGERED CARD GRIDS (Services, Features, Reviews, Packages, Work, Value Pillars)
+        const cardGridSelectors = [
+          '.services-grid-4',
+          '.services-grid-3',
+          '.services-grid-2',
+          '.feature-grid-4',
+          '.feature-grid-3',
+          '.reviews-grid',
+          '.packages-grid',
+          '.work-grid',
+          '.pricing-value-pillars',
+        ];
+
+        cardGridSelectors.forEach((selector) => {
+          document.querySelectorAll(selector).forEach((grid) => {
+            const cards = Array.from(grid.children).filter((child) => !child.classList.contains('is-hidden'));
+            if (!cards.length) return;
+            markAnimated([grid, ...cards]);
+            cards.forEach((c) => markAnimated(c.querySelectorAll('.reveal')));
+
+            gsap.from(cards, {
+              y: isMobile ? 20 : 30,
+              opacity: 0,
+              duration: isMobile ? 0.58 : 0.78,
+              stagger: isMobile ? 0.06 : 0.095,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity',
+              scrollTrigger: {
+                trigger: grid,
+                start: 'top 86%',
+                once: true,
+              },
+            });
+          });
+        });
+
+        // 7. ABOUT STATS BAND (Count-up on verified numbers only: 500+, 1,000+, 15+, 100%)
+        document.querySelectorAll('.stats-band').forEach((band) => {
+          const tiles = band.querySelectorAll('.stat-tile');
+          if (!tiles.length) return;
+          markAnimated([band, ...tiles]);
+
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: band,
+              start: 'top 86%',
+              once: true,
+            },
+          });
+
+          tl.from(tiles, {
+            y: 24,
+            opacity: 0,
+            duration: 0.72,
+            stagger: 0.09,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+          });
+
+          tl.add(() => {
+            band.querySelectorAll('.stat-tile-value').forEach((valEl, idx) => {
+              animateCountUp(valEl, idx * 0.09);
+            });
+          }, 0.14);
+        });
+
+        // 8. CONNECTED 5-STEP REPAIR PROCESS SEQUENCE (.process-flow)
+        document.querySelectorAll('.process-flow').forEach((flow) => {
+          const cards = flow.querySelectorAll('.process-card');
+          if (!cards.length) return;
+          markAnimated([flow, ...cards]);
+
+          let progressLine = flow.querySelector('.process-progress-line');
+          if (!progressLine) {
+            progressLine = document.createElement('div');
+            progressLine.className = 'process-progress-line';
+            progressLine.setAttribute('aria-hidden', 'true');
+            flow.prepend(progressLine);
+          }
+
+          const icons = flow.querySelectorAll('.process-card-icon');
+          const isWideFlow = window.matchMedia('(min-width: 1100px)').matches;
+          const isVerticalFlow = window.matchMedia('(max-width: 639px)').matches;
+
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: flow,
+              start: 'top 83%',
+              once: true,
+            },
+          });
+
+          if (isWideFlow) {
+            tl.fromTo(
+              progressLine,
+              { scaleX: 0, transformOrigin: 'left center' },
+              { scaleX: 1, duration: 1.15, ease: 'power2.out' },
+              0.08
+            );
+          } else if (isVerticalFlow) {
+            tl.fromTo(
+              progressLine,
+              { scaleY: 0, transformOrigin: 'top center' },
+              { scaleY: 1, duration: 1.05, ease: 'power2.out' },
+              0.08
+            );
+          }
+
+          tl.from(
+            cards,
+            {
+              y: isMobile ? 18 : 26,
+              opacity: 0,
+              duration: 0.7,
+              stagger: 0.11,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity',
+            },
+            0.05
+          );
+
+          if (icons.length) {
+            tl.from(
+              icons,
+              {
+                scale: 0.8,
+                duration: 0.5,
+                stagger: 0.11,
+                ease: 'back.out(1.5)',
+                clearProps: 'transform',
+              },
+              0.14
+            );
+          }
+        });
+
+        // 9. BEFORE & AFTER COMPARISON SLIDER REVEALS (No autoplay, full manual control preserved)
+        document.querySelectorAll('.ba-slider').forEach((slider) => {
+          const showcaseParent = slider.closest('.ba-showcase-grid');
+          const infoPanel = showcaseParent ? showcaseParent.querySelector('.ba-info-panel') : null;
+          const divider = slider.querySelector('.ba-divider');
+          const handle = slider.querySelector('.ba-handle');
+          const tagBefore = slider.querySelector('.ba-tag-before');
+          const tagAfter = slider.querySelector('.ba-tag-after');
+
+          markAnimated(slider);
+          if (showcaseParent) markAnimated(showcaseParent);
+          if (infoPanel) markAnimated(infoPanel);
+
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: slider,
+              start: 'top 86%',
+              once: true,
+            },
+          });
+
+          tl.fromTo(
+            slider,
+            { clipPath: 'inset(0 0 10% 0)', opacity: 0 },
+            {
+              clipPath: 'inset(0 0 0% 0)',
+              opacity: 1,
+              duration: isMobile ? 0.72 : 0.95,
+              ease: 'expo.out',
+              clearProps: 'clipPath,opacity',
+            },
+            0
+          );
+
+          if (divider) {
+            tl.fromTo(
+              divider,
+              { scaleY: 0, transformOrigin: 'top center' },
+              { scaleY: 1, duration: 0.62, ease: 'power3.out', clearProps: 'transform' },
+              0.24
+            );
+          }
+
+          if (handle) {
+            tl.fromTo(
+              handle,
+              { scale: 0.74, opacity: 0, xPercent: -50, yPercent: -50 },
+              {
+                scale: 1,
+                opacity: 1,
+                xPercent: -50,
+                yPercent: -50,
+                duration: 0.52,
+                ease: 'back.out(1.5)',
+                clearProps: 'transform,opacity',
+              },
+              0.38
+            );
+          }
+
+          if (tagBefore) {
+            tl.from(tagBefore, { x: -12, opacity: 0, duration: 0.45, ease: 'power2.out', clearProps: 'transform,opacity' }, 0.42);
+          }
+          if (tagAfter) {
+            tl.from(tagAfter, { x: 12, opacity: 0, duration: 0.45, ease: 'power2.out', clearProps: 'transform,opacity' }, 0.42);
+          }
+          if (infoPanel) {
+            tl.from(
+              infoPanel.children,
+              {
+                y: 18,
+                opacity: 0,
+                duration: 0.65,
+                stagger: 0.08,
+                ease: 'power3.out',
+                clearProps: 'transform,opacity',
+              },
+              0.18
+            );
+          }
+        });
+
+        // 10. VARIED CLIP-MASK IMAGE REVEALS & SUBTLE DESKTOP PARALLAX
+        const clipDirections = [
+          'inset(10% 0% 0% 0%)',
+          'inset(0% 10% 0% 0%)',
+          'inset(0% 0% 0% 10%)',
+        ];
+        const mediaContainers = document.querySelectorAll('.media-frame, .detail-gallery-grid .gallery-photo-card');
+        mediaContainers.forEach((frame, idx) => {
+          if (frame.dataset.mzAnimated === '1') return;
+          markAnimated(frame);
+          const img = frame.querySelector('img');
+          const fromClip = clipDirections[idx % clipDirections.length];
+          const useDesktopParallax = isDesktop && img && frame.classList.contains('media-frame');
+
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: frame,
+              start: 'top 86%',
+              once: true,
+            },
+          });
+
+          tl.fromTo(
+            frame,
+            { clipPath: fromClip, opacity: 0 },
+            {
+              clipPath: 'inset(0% 0% 0% 0%)',
+              opacity: 1,
+              duration: isMobile ? 0.72 : 1.0,
+              ease: 'expo.out',
+              clearProps: 'clipPath,opacity',
+            },
+            0
+          );
+
+          if (img && !useDesktopParallax) {
+            tl.fromTo(
+              img,
+              { scale: 1.07 },
+              { scale: 1, duration: isMobile ? 0.8 : 1.15, ease: 'power2.out', clearProps: 'transform' },
+              0.04
+            );
+          }
+
+          // Subtle desktop-only scroll parallax on large editorial media frames (no conflict with scale settle)
+          if (useDesktopParallax) {
+            gsap.fromTo(
+              img,
+              { yPercent: -3.5, scale: 1.08 },
+              {
+                yPercent: 3.5,
+                scale: 1.08,
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: frame,
+                  start: 'top bottom',
+                  end: 'bottom top',
+                  scrub: 0.75,
+                },
+              }
+            );
+          }
+        });
+
+        // 11. RESTRAINED DESKTOP MAGNETIC PRIMARY CTAs (Max ±5px, zero touch/mobile effect)
+        if (canHover && isDesktop) {
+          const magneticBtns = document.querySelectorAll(
+            '.home-hero .btn-primary, .cta-banner .btn-primary, .page-hero .btn-primary'
+          );
+
+          magneticBtns.forEach((btn) => {
+            const xTo = gsap.quickTo(btn, 'x', { duration: 0.35, ease: 'power3.out' });
+            const yTo = gsap.quickTo(btn, 'y', { duration: 0.35, ease: 'power3.out' });
+
+            const onMove = (e) => {
+              const rect = btn.getBoundingClientRect();
+              const relX = (e.clientX - rect.left) / rect.width - 0.5;
+              const relY = (e.clientY - rect.top) / rect.height - 0.5;
+              xTo(relX * 10);
+              yTo(relY * 8);
+            };
+
+            const onLeave = () => {
+              xTo(0);
+              yTo(0);
+            };
+
+            btn.addEventListener('mousemove', onMove);
+            btn.addEventListener('mouseleave', onLeave);
+            cleanups.push(() => {
+              btn.removeEventListener('mousemove', onMove);
+              btn.removeEventListener('mouseleave', onLeave);
+            });
+          });
+        }
+
+        // 12. FOOTER REVEAL
+        const footer = document.querySelector('.site-footer');
+        if (footer) {
+          const cols = footer.querySelectorAll('.footer-grid > *');
+          const bottom = footer.querySelector('.footer-bottom');
+          if (cols.length) {
+            gsap.from(cols, {
+              y: 20,
+              opacity: 0,
+              duration: 0.72,
+              stagger: 0.085,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity',
+              scrollTrigger: {
+                trigger: footer,
+                start: 'top 92%',
+                once: true,
+              },
+            });
+          }
+          if (bottom) {
+            gsap.from(bottom, {
+              y: 12,
+              opacity: 0,
+              duration: 0.65,
+              ease: 'power2.out',
+              clearProps: 'transform,opacity',
+              scrollTrigger: {
+                trigger: footer,
+                start: 'top 90%',
+                once: true,
+              },
+            });
+          }
+        }
+
+        // 13. FALLBACK REVEALS (Any remaining .reveal not already choreographed)
+        gsap.utils.toArray('.reveal').forEach((el) => {
+          if (el.dataset.mzAnimated === '1') return;
+          markAnimated(el);
+          gsap.from(el, {
+            y: isMobile ? 18 : 26,
+            opacity: 0,
+            duration: isMobile ? 0.6 : 0.78,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 87%',
+              once: true,
+            },
+          });
+        });
+
+        return () => {
+          cleanups.forEach((fn) => fn());
+        };
+      }
+    );
+
+    // Ensure accurate trigger measurements once web fonts & images settle
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => ScrollTrigger.refresh());
+    }
+    window.addEventListener('load', () => ScrollTrigger.refresh(), { once: true });
   }
+
+  initMotionSystem();
+
+  /* ==============================================================
+     9. ANALYTICS CONVERSION HOOKS (Owner-Configured GA4 / GTM Ready)
+     ============================================================== */
+  function trackEvent(eventName, params) {
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', eventName, params);
+    } else if (Array.isArray(window.dataLayer)) {
+      window.dataLayer.push({ event: eventName, ...params });
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('a[href]');
+    if (!link) return;
+    const href = link.getAttribute('href') || '';
+    if (href.startsWith('tel:')) {
+      trackEvent('phone_click', { link_url: href, page_path: window.location.pathname });
+    } else if (href.includes('wa.me')) {
+      trackEvent('whatsapp_click', { link_url: href, page_path: window.location.pathname });
+    } else if (href.includes('goo.gl/maps') || href.includes('google.com/maps')) {
+      trackEvent('directions_click', { link_url: href, page_path: window.location.pathname });
+    }
+  });
 });

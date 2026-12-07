@@ -35,12 +35,35 @@ app.use((req, res, next) => {
   next();
 });
 
-// Serve user-supplied public assets (e.g. /assets/aistudio/*)
-app.use(express.static(path.join(__dirname, 'public')));
+// Serve user-supplied public assets and generated workshop imagery with cache headers
+app.use(express.static(path.join(__dirname, 'public'), {
+  maxAge: '7d',
+  setHeaders(res, filePath) {
+    if (/\.(png|jpe?g|webp|avif|svg)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=604800');
+    }
+  },
+}));
+
+// Explicit crawlability endpoints
+app.get('/robots.txt', (_req, res) => {
+  res.type('text/plain; charset=utf-8').sendFile(path.join(__dirname, 'robots.txt'));
+});
+app.get('/sitemap.xml', (_req, res) => {
+  res.type('application/xml; charset=utf-8').sendFile(path.join(__dirname, 'sitemap.xml'));
+});
+app.get('/llms.txt', (_req, res) => {
+  res.type('text/plain; charset=utf-8').sendFile(path.join(__dirname, 'llms.txt'));
+});
 
 // Serve site HTML, CSS, JS, and repository images
 app.use(express.static(__dirname, {
   extensions: ['html'],
+  setHeaders(res, filePath) {
+    if (/\.(png|jpe?g|webp|avif|svg)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=604800');
+    }
+  },
 }));
 
 // Helper: basic Indian/international phone validation (10-15 digits)
@@ -136,7 +159,7 @@ app.post('/api/quote', (req, res) => {
   if (quoteSubmissions.length > 200) quoteSubmissions.shift();
 
   const summaryLines = [
-    `Hello MZ Autoworks, I just submitted Quote Request ${referenceId}.`,
+    `Hello MZ AutoWorks, I just submitted Quote Request ${referenceId}.`,
     `Name: ${record.name}`,
     `Phone: ${record.phone}`,
     `Vehicle: ${record.brand} ${record.model}${record.year ? ` (${record.year})` : ''}`,
@@ -148,7 +171,7 @@ app.post('/api/quote', (req, res) => {
   return res.status(200).json({
     ok: true,
     referenceId,
-    message: 'Your quote request has been received. Our workshop advisor will review your details and get back to you shortly.',
+    message: 'Your quote request has been received. Our Juhu workshop advisor will review your details and get back to you shortly.',
     whatsappUrl: `https://wa.me/917718071864?text=${encodeURIComponent(summaryLines.join('\n'))}`,
     record,
   });
@@ -194,12 +217,12 @@ app.post('/api/contact', (req, res) => {
   contactSubmissions.push(record);
   if (contactSubmissions.length > 200) contactSubmissions.shift();
 
-  const waText = `Hello MZ Autoworks (${referenceId})\nName: ${record.name}\nPhone: ${record.phone}\nTopic: ${record.service}\nMessage: ${record.message}`;
+  const waText = `Hello MZ AutoWorks (${referenceId})\nName: ${record.name}\nPhone: ${record.phone}\nTopic: ${record.service}\nMessage: ${record.message}`;
 
   return res.status(200).json({
     ok: true,
     referenceId,
-    message: 'Thank you for reaching out. Our Bandra & Juhu workshop team has logged your enquiry.',
+    message: 'Thank you for reaching out. Our Juhu, Mumbai workshop team has logged your enquiry.',
     whatsappUrl: `https://wa.me/917718071864?text=${encodeURIComponent(waText)}`,
     record,
   });
@@ -209,6 +232,14 @@ app.get('/', (_req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
+// Custom 404 Page for unmatched routes (Technical SEO)
+app.use((req, res) => {
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ ok: false, message: 'API endpoint not found.' });
+  }
+  res.status(404).sendFile(path.join(__dirname, '404.html'));
+});
+
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`MZ Autoworks server listening on http://0.0.0.0:${PORT}`);
+  console.log(`MZ AutoWorks server listening on http://0.0.0.0:${PORT}`);
 });
