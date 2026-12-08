@@ -12,9 +12,9 @@
   <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="https://mzautoworks.in/services.html">
 
-  <link rel="icon" type="image/png" sizes="32x32" href="images/MZ-2.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="images/MZ.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="images/MZ.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png">
   <meta name="theme-color" content="#101010">
 
   <meta property="og:type" content="website">
@@ -78,7 +78,7 @@
   <script>
     (function(){try{var m=localStorage.getItem('mz-theme')||'dark';var t=m==='system'?(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):(m==='light'?'light':'dark');document.documentElement.dataset.theme=t;document.documentElement.dataset.themeMode=m;}catch(e){document.documentElement.dataset.theme='dark';document.documentElement.dataset.themeMode='dark';}})();
   </script>
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="/css/styles.css">
 </head>
 
 <body>
@@ -88,8 +88,9 @@
   <header class="site-header">
     <div class="container nav-inner">
       <a href="index.html" class="brand-logo" aria-label="MZ Autoworks Home">
-        <img src="/assets/aistudio/Premium_MZ_Autoworks_Automotive_Logo_76cb7ba9.png"
-          alt="MZ Autoworks - Denting, Painting, Restoration" class="brand-logo-img">
+        <img src="/images/mz-autoworks-logo.png"
+          alt="MZ Autoworks - Denting, Painting, Restoration" class="brand-logo-img brand-logo-dark">
+        <img src="/images/MZ%20Autoworks%20Light%20Mode%20Logo.png" alt="" aria-hidden="true" class="brand-logo-img brand-logo-light" width="180" height="52" decoding="async">
       </a>
 
       <nav class="nav-desktop" aria-label="Primary navigation">
@@ -199,7 +200,8 @@
     <!-- Page Hero (Matching Services Wireframe) -->
     <section class="page-hero">
       <div class="page-hero-bg">
-        <img src="/assets/aistudio/Home_Page_Hero_Background_04ebf844.png" alt="MZ Autoworks Car Body Repair Services in Mumbai">
+        <img src="/images/hero-background.png" alt="MZ Autoworks Car Body Repair Services in Mumbai">
+        <div class="page-hero-light-layer" aria-hidden="true"></div>
       </div>
       <div class="container">
         <div class="page-hero-inner">
@@ -401,53 +403,87 @@
       </div>
     </section>
 
-    <!-- FAQ Accordion -->
-    <section class="section">
-      <div class="container">
-        <div class="section-header reveal">
-          <span class="section-eyebrow">Common Questions</span>
-          <h2>Frequently Asked Questions</h2>
-          <p>Clear answers before you visit our Juhu, Mumbai workshop.</p>
+    <!-- FAQ Section (Luxury Split Editorial Layout) -->
+    <section class="faq-section" id="faq" aria-labelledby="faq-hero-heading">
+      <!-- Full-Width Automotive FAQ Hero Banner -->
+      <div class="faq-hero-banner">
+        <div class="faq-hero-media">
+          <img src="/images/workshop/mercedes-maybach.jpg"
+            alt="Mercedes-Maybach luxury sedan serviced and detailed to factory perfection at MZ AutoWorks"
+            loading="lazy" decoding="async" width="1080" height="1350">
+          <div class="faq-hero-overlay" aria-hidden="true"></div>
+        </div>
+        <div class="container faq-hero-inner">
+          <nav class="faq-hero-breadcrumb" aria-label="FAQ breadcrumb">
+            <a href="index.html">Home</a>
+            <span class="faq-breadcrumb-sep" aria-hidden="true"></span>
+            <span class="faq-breadcrumb-current">FAQs</span>
+          </nav>
+          <h2 id="faq-hero-heading" class="faq-hero-title">FREQUENTLY ASKED QUESTIONS</h2>
+        </div>
+      </div>
+
+      <!-- 50/50 Split FAQ Composition -->
+      <div class="faq-split">
+        <div class="faq-split-media">
+          <img src="/images/workshop/car-polishing-detailing-bay.jpg"
+            alt="MZ AutoWorks technician machine-polishing a luxury Mercedes-Benz in our Juhu, Mumbai detailing bay"
+            loading="lazy" decoding="async" width="1376" height="768">
         </div>
 
-        <div class="faq-list reveal">
-          <div class="faq-item open">
-            <button type="button" class="faq-trigger" aria-expanded="true">
-              <span>How do I get an estimate for my car repair?</span>
-              <i class="fas fa-chevron-down" aria-hidden="true"></i>
-            </button>
-            <div class="faq-panel">
-              You can upload photos of the damage on our <a href="get-a-quote.html" style="color:var(--accent-orange);text-decoration:underline;">Get a Quote</a> page, message us directly on WhatsApp (+91 77180 71864), or drive into our Mumbai workshop for a free in-person inspection and detailed transparent quote.
-            </div>
+        <div class="faq-split-content">
+          <div class="faq-split-header">
+            <span class="faq-eyebrow">[ FREQUENTLY ASKED QUESTIONS ]</span>
+            <h3 class="faq-split-heading">YOUR QUESTIONS,<br>OUR EXPERT<br>ANSWERS</h3>
           </div>
 
-          <div class="faq-item">
-            <button type="button" class="faq-trigger" aria-expanded="false">
-              <span>Will the new paint match my car's original color?</span>
-              <i class="fas fa-chevron-down" aria-hidden="true"></i>
-            </button>
-            <div class="faq-panel">
-              Yes. We use computerized color matching technology paired with multi-layer primer, base coat, and UV-resistant clear coat application so repaired panels blend seamlessly with your factory paint.
+          <div class="faq-list">
+            <div class="faq-item open">
+              <button type="button" class="faq-trigger" aria-expanded="true">
+                <span class="faq-question-label"><span class="faq-num">01.</span><span class="faq-question-text">How do I get an estimate for my car repair?</span></span>
+                <span class="faq-icon-box" aria-hidden="true"></span>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-panel-inner">
+                  You can upload photos of the damage on our <a href="get-a-quote.html" style="color:var(--accent-orange);text-decoration:underline;">Get a Quote</a> page, message us directly on WhatsApp (+91 77180 71864), or drive into our Mumbai workshop for a free in-person inspection and detailed transparent quote.
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div class="faq-item">
-            <button type="button" class="faq-trigger" aria-expanded="false">
-              <span>Do you assist with accident insurance claims?</span>
-              <i class="fas fa-chevron-down" aria-hidden="true"></i>
-            </button>
-            <div class="faq-panel">
-              Yes. Our accident repair team provides thorough damage documentation, repair estimates, and direct coordination with insurance surveyors to keep the claims process smooth and stress-free.
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span class="faq-question-label"><span class="faq-num">02.</span><span class="faq-question-text">Will the new paint match my car's original color?</span></span>
+                <span class="faq-icon-box" aria-hidden="true"></span>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-panel-inner">
+                  Yes. We use computerized color matching technology paired with multi-layer primer, base coat, and UV-resistant clear coat application so repaired panels blend seamlessly with your factory paint.
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div class="faq-item">
-            <button type="button" class="faq-trigger" aria-expanded="false">
-              <span>Do you repair dents without replacing the whole panel?</span>
-              <i class="fas fa-chevron-down" aria-hidden="true"></i>
-            </button>
-            <div class="faq-panel">
-              Whenever a panel can be safely restored to factory shape, we recommend Paintless Dent Removal (PDR) or precision panel beating rather than costly replacement — keeping your repair practical and budget-friendly.
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span class="faq-question-label"><span class="faq-num">03.</span><span class="faq-question-text">Do you assist with accident insurance claims?</span></span>
+                <span class="faq-icon-box" aria-hidden="true"></span>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-panel-inner">
+                  Yes. Our accident repair team provides thorough damage documentation, repair estimates, and direct coordination with insurance surveyors to keep the claims process smooth and stress-free.
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span class="faq-question-label"><span class="faq-num">04.</span><span class="faq-question-text">Do you repair dents without replacing the whole panel?</span></span>
+                <span class="faq-icon-box" aria-hidden="true"></span>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-panel-inner">
+                  Whenever a panel can be safely restored to factory shape, we recommend Paintless Dent Removal (PDR) or precision panel beating rather than costly replacement — keeping your repair practical and budget-friendly.
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -455,7 +491,7 @@
     </section>
 
     <!-- Final CTA -->
-    <section class="section" style="padding-top:0;">
+    <section class="section">
       <div class="container">
         <div class="cta-banner reveal">
           <div class="cta-banner-copy">
@@ -479,7 +515,7 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a href="index.html" aria-label="MZ Autoworks Home">
-            <img src="/assets/aistudio/Premium_MZ_Autoworks_Automotive_Logo_76cb7ba9.png" alt="MZ Autoworks Logo" class="footer-logo-img">
+            <img src="/images/mz-autoworks-logo.png" alt="MZ Autoworks Logo" class="footer-logo-img">
           </a>
           <p>Family-owned automotive body shop in Mumbai with 15+ years of expertise in denting, painting, accident restoration, and mechanical repairs.</p>
           <div class="footer-social">
@@ -535,7 +571,7 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
-  <script src="js/script.js" defer></script>
+  <script src="/js/script.js" defer></script>
 </body>
 
 </html>

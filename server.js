@@ -16,49 +16,31 @@ const contactSubmissions = [];
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
-const BLOCKED_PATHS = new Set([
-  '/server.js',
-  '/package.json',
-  '/package-lock.json',
-  '/metadata.json',
-]);
+const PUBLIC_DIR = path.join(__dirname, 'public');
 
+// Block hidden files/dotfiles (e.g. /.git, /.env)
 app.use((req, res, next) => {
-  const normalizedPath = req.path.toLowerCase();
-  if (
-    BLOCKED_PATHS.has(normalizedPath) ||
-    normalizedPath.startsWith('/node_modules') ||
-    normalizedPath.startsWith('/.')
-  ) {
+  if (req.path.toLowerCase().startsWith('/.')) {
     return res.status(404).send('Not Found');
   }
   next();
 });
 
-// Serve user-supplied public assets and generated workshop imagery with cache headers
-app.use(express.static(path.join(__dirname, 'public'), {
-  maxAge: '7d',
-  setHeaders(res, filePath) {
-    if (/\.(png|jpe?g|webp|avif|svg)$/i.test(filePath)) {
-      res.setHeader('Cache-Control', 'public, max-age=604800');
-    }
-  },
-}));
-
 // Explicit crawlability endpoints
 app.get('/robots.txt', (_req, res) => {
-  res.type('text/plain; charset=utf-8').sendFile(path.join(__dirname, 'robots.txt'));
+  res.type('text/plain; charset=utf-8').sendFile(path.join(PUBLIC_DIR, 'robots.txt'));
 });
 app.get('/sitemap.xml', (_req, res) => {
-  res.type('application/xml; charset=utf-8').sendFile(path.join(__dirname, 'sitemap.xml'));
+  res.type('application/xml; charset=utf-8').sendFile(path.join(PUBLIC_DIR, 'sitemap.xml'));
 });
 app.get('/llms.txt', (_req, res) => {
-  res.type('text/plain; charset=utf-8').sendFile(path.join(__dirname, 'llms.txt'));
+  res.type('text/plain; charset=utf-8').sendFile(path.join(PUBLIC_DIR, 'llms.txt'));
 });
 
-// Serve site HTML, CSS, JS, and repository images
-app.use(express.static(__dirname, {
+// Serve static HTML, CSS, JS, and images exclusively from public/
+app.use(express.static(PUBLIC_DIR, {
   extensions: ['html'],
+  maxAge: '7d',
   setHeaders(res, filePath) {
     if (/\.(png|jpe?g|webp|avif|svg)$/i.test(filePath)) {
       res.setHeader('Cache-Control', 'public, max-age=604800');
@@ -229,7 +211,7 @@ app.post('/api/contact', (req, res) => {
 });
 
 app.get('/', (_req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
+  res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
 });
 
 // Custom 404 Page for unmatched routes (Technical SEO)
@@ -237,9 +219,13 @@ app.use((req, res) => {
   if (req.path.startsWith('/api/')) {
     return res.status(404).json({ ok: false, message: 'API endpoint not found.' });
   }
-  res.status(404).sendFile(path.join(__dirname, '404.html'));
+  res.status(404).sendFile(path.join(PUBLIC_DIR, '404.html'));
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`MZ AutoWorks server listening on http://0.0.0.0:${PORT}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`MZ AutoWorks server listening on http://0.0.0.0:${PORT}`);
+  });
+}
+
+export default app;

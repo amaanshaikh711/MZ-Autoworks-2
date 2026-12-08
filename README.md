@@ -38,14 +38,36 @@ MZ Autoworks is a professional car repair garage specializing in:
 ## 📁 File Structure
 
 ```
-MZ AutoWorks/
-├── index.html          # Home page
-├── services.html       # Services page
-├── about.html          # About page
-├── contact.html        # Contact page
-├── styles.css          # Main stylesheet
-├── script.js           # JavaScript functionality
-└── README.md           # This file
+MZ-Autoworks-2/
+├── server.js                          # Express server (serves public/ & /api/* endpoints)
+├── package.json                       # Node dependencies & npm scripts
+├── metadata.json                      # Site metadata
+├── README.md                          # Project documentation
+├── docs/                              # SEO & redesign reports/notes
+├── archive/                           # Archived unreferenced legacy images
+└── public/                            # Static site root (HTML, CSS, JS, images, SEO)
+    ├── index.html                     # Home page
+    ├── services.html                  # Services overview page
+    ├── service-denting-painting.html  # Denting & painting service page
+    ├── service-full-body-painting.html# Full body painting service page
+    ├── service-accident-repair.html   # Accident repair service page
+    ├── service-scratch-removal.html   # Scratch removal & polish service page
+    ├── service-mechanical-repairs.html# Mechanical repairs service page
+    ├── service-maintenance.html       # General maintenance service page
+    ├── our-work.html                  # Before/after portfolio gallery
+    ├── about.html                     # About page
+    ├── get-a-quote.html               # Quote request form page
+    ├── contact.html                   # Contact & directions page
+    ├── 404.html                       # Custom 404 error page
+    ├── robots.txt                     # Search & AI crawler directives
+    ├── sitemap.xml                    # XML sitemap
+    ├── llms.txt                       # LLM-friendly site summary
+    ├── css/
+    │   └── styles.css                 # Main stylesheet
+    ├── js/
+    │   └── script.js                  # Interactive frontend controller
+    └── images/                        # Brand logos, hero backgrounds & workshop photos
+        └── workshop/                  # Workshop & before/after service imagery
 ```
 
 ## 🚀 Deployment Options

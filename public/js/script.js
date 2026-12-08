@@ -9,7 +9,10 @@ document.addEventListener('DOMContentLoaded', () => {
      ============================================================== */
   const THEME_STORAGE_KEY = 'mz-theme';
   const systemLightQuery = window.matchMedia('(prefers-color-scheme: light)');
+  const preloadedAssets = [];
   let themeTransitionTimer = null;
+  let vtSafetyTimer = null;
+  let activeVtToken = 0;
 
   function resolveEffectiveTheme(mode) {
     if (mode === 'system') {
@@ -47,19 +50,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function applyTheme(mode, { animate = false, persist = true } = {}) {
-    const normalizedMode = mode === 'light' || mode === 'dark' || mode === 'system' ? mode : 'dark';
-    const effectiveTheme = resolveEffectiveTheme(normalizedMode);
+  function commitThemeState(normalizedMode, effectiveTheme, persist) {
     const root = document.documentElement;
-
-    if (animate && !prefersReducedMotion) {
-      root.classList.add('theme-transitioning');
-      if (themeTransitionTimer) window.clearTimeout(themeTransitionTimer);
-      themeTransitionTimer = window.setTimeout(() => {
-        root.classList.remove('theme-transitioning');
-      }, 340);
-    }
-
     root.dataset.theme = effectiveTheme;
     root.dataset.themeMode = normalizedMode;
     syncThemeControls(normalizedMode, effectiveTheme);
@@ -73,8 +65,98 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function preloadThemeAssets() {
+    if (preloadedAssets.length > 0) return;
+    const isMobileHeroViewport = window.matchMedia('(max-width: 767px)').matches;
+    const urls = [
+      '/images/MZ%20Autoworks%20Light%20Mode%20Logo.png',
+      '/images/mz-autoworks-logo.png',
+      isMobileHeroViewport ? '/images/hero-background-mobile-light.png' : '/images/hero-background-light-mode.png',
+      isMobileHeroViewport ? '/images/hero-background-mobile.png' : '/images/hero-background.png',
+    ];
+    urls.forEach((url) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => {});
+      }
+      preloadedAssets.push(img);
+    });
+  }
+
+  function applyTheme(mode, { animate = false, persist = true } = {}) {
+    const normalizedMode = mode === 'light' || mode === 'dark' || mode === 'system' ? mode : 'dark';
+    const effectiveTheme = resolveEffectiveTheme(normalizedMode);
+    const root = document.documentElement;
+    const currentEffective = root.dataset.theme === 'light' ? 'light' : 'dark';
+    const themeChanged = currentEffective !== effectiveTheme;
+
+    if (!animate || !themeChanged || prefersReducedMotion) {
+      commitThemeState(normalizedMode, effectiveTheme, persist);
+      return;
+    }
+
+    preloadThemeAssets();
+
+    // Skiper26 Circular Center View Transition (variant: circle, start: center, blur: false)
+    if (typeof document.startViewTransition === 'function') {
+      root.classList.remove('theme-transitioning');
+      if (themeTransitionTimer) window.clearTimeout(themeTransitionTimer);
+      if (vtSafetyTimer) window.clearTimeout(vtSafetyTimer);
+
+      const vtToken = ++activeVtToken;
+      root.classList.add('vt-theme-switching');
+
+      let transition;
+      try {
+        transition = document.startViewTransition(() => {
+          commitThemeState(normalizedMode, effectiveTheme, persist);
+        });
+      } catch {
+        root.classList.remove('vt-theme-switching');
+        commitThemeState(normalizedMode, effectiveTheme, persist);
+        return;
+      }
+
+      const cleanupVt = () => {
+        if (vtToken === activeVtToken) {
+          root.classList.remove('vt-theme-switching');
+          if (vtSafetyTimer) {
+            window.clearTimeout(vtSafetyTimer);
+            vtSafetyTimer = null;
+          }
+        }
+      };
+
+      vtSafetyTimer = window.setTimeout(cleanupVt, 1100);
+      if (transition.ready) transition.ready.catch(() => {});
+      if (transition.finished) {
+        transition.finished.catch(() => {}).finally(cleanupVt);
+      } else {
+        cleanupVt();
+      }
+      return;
+    }
+
+    // Graceful CSS crossfade fallback for browsers without View Transitions API
+    root.classList.add('theme-transitioning');
+    if (themeTransitionTimer) window.clearTimeout(themeTransitionTimer);
+    themeTransitionTimer = window.setTimeout(() => {
+      root.classList.remove('theme-transitioning');
+    }, 420);
+
+    commitThemeState(normalizedMode, effectiveTheme, persist);
+  }
+
   // Initial sync without animation flash (early head script already set dataset.theme)
   applyTheme(getSavedThemeMode(), { animate: false, persist: false });
+
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(preloadThemeAssets, { timeout: 600 });
+  } else {
+    window.setTimeout(preloadThemeAssets, 150);
+  }
 
   // Desktop Navbar Sun/Moon Toggle
   document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
@@ -537,14 +619,30 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  let faqRefreshTimer = null;
   document.querySelectorAll('.faq-trigger').forEach((trigger) => {
     trigger.addEventListener('click', () => {
       const item = trigger.closest('.faq-item');
       if (!item) return;
-      const isOpen = item.classList.toggle('open');
-      trigger.setAttribute('aria-expanded', String(isOpen));
+      const list = item.closest('.faq-list') || document;
+      const willOpen = !item.classList.contains('open');
+
+      if (willOpen) {
+        list.querySelectorAll('.faq-item.open').forEach((openItem) => {
+          if (openItem !== item) {
+            openItem.classList.remove('open');
+            const openTrigger = openItem.querySelector('.faq-trigger');
+            if (openTrigger) openTrigger.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      item.classList.toggle('open', willOpen);
+      trigger.setAttribute('aria-expanded', String(willOpen));
+
       if (typeof window.ScrollTrigger !== 'undefined') {
-        window.setTimeout(() => window.ScrollTrigger.refresh(), 380);
+        if (faqRefreshTimer) window.clearTimeout(faqRefreshTimer);
+        faqRefreshTimer = window.setTimeout(() => window.ScrollTrigger.refresh(), 380);
       }
     });
   });
@@ -1077,6 +1175,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const homeHero = document.querySelector('.home-hero');
         if (homeHero) {
           const heroImg = homeHero.querySelector('.home-hero-img');
+          const heroLightLayer = homeHero.querySelector('.home-hero-light-layer');
           const heroKicker = homeHero.querySelector('.hero-kicker');
           const heroTitle = homeHero.querySelector('.home-hero-title');
           const heroSubtitle = homeHero.querySelector('.home-hero-subtitle');
@@ -1096,6 +1195,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 duration: isMobile ? 0.9 : 1.4,
                 ease: 'power2.out',
                 clearProps: 'transform,opacity',
+              },
+              0.04
+            );
+          }
+
+          if (heroLightLayer && document.documentElement.dataset.theme === 'light' && !isMobile) {
+            heroTl.fromTo(
+              heroLightLayer,
+              { scale: 1.045 },
+              {
+                scale: 1,
+                duration: 1.4,
+                ease: 'power2.out',
+                clearProps: 'transform',
               },
               0.04
             );
@@ -1167,6 +1280,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const pageHero = document.querySelector('.page-hero');
         if (pageHero) {
           const bgImg = pageHero.querySelector('.page-hero-bg img');
+          const bgLightLayer = pageHero.querySelector('.page-hero-light-layer');
           const breadcrumb = pageHero.querySelector('.breadcrumb');
           const eyebrow = pageHero.querySelector('.section-eyebrow');
           const h1 = pageHero.querySelector('h1');
@@ -1176,11 +1290,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
           const subTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
-          if (bgImg) {
+          if (bgImg && !(bgLightLayer && document.documentElement.dataset.theme === 'light')) {
             subTl.fromTo(
               bgImg,
               isMobile ? { opacity: 0 } : { opacity: 0, scale: 1.06 },
-              { opacity: 0.34, scale: isDesktop ? 1.05 : 1, duration: 1.1, ease: 'power2.out' },
+              {
+                opacity: document.documentElement.dataset.theme === 'light' ? 0.55 : 0.34,
+                scale: isDesktop ? 1.05 : 1,
+                duration: 1.1,
+                ease: 'power2.out',
+                clearProps: 'opacity',
+              },
+              0.04
+            );
+          }
+          if (bgLightLayer && document.documentElement.dataset.theme === 'light' && !isMobile) {
+            subTl.fromTo(
+              bgLightLayer,
+              { scale: 1.06 },
+              { scale: isDesktop ? 1.05 : 1, duration: 1.1, ease: 'power2.out' },
               0.04
             );
           }
@@ -1216,8 +1344,9 @@ document.addEventListener('DOMContentLoaded', () => {
           }
 
           // Subtle desktop-only parallax on subpage hero background
-          if (isDesktop && bgImg) {
-            gsap.to(bgImg, {
+          if (isDesktop && (bgImg || bgLightLayer)) {
+            const parallaxTargets = [bgImg, bgLightLayer].filter(Boolean);
+            gsap.to(parallaxTargets, {
               yPercent: 7,
               ease: 'none',
               scrollTrigger: {
@@ -1617,6 +1746,121 @@ document.addEventListener('DOMContentLoaded', () => {
             });
           });
         }
+
+        // 11B. LUXURY FAQ HERO BANNER & SPLIT ACCORDION CHOREOGRAPHY
+        document.querySelectorAll('.faq-section').forEach((faqSection) => {
+          const heroBanner = faqSection.querySelector('.faq-hero-banner');
+          const heroImg = faqSection.querySelector('.faq-hero-media img');
+          const breadcrumb = faqSection.querySelector('.faq-hero-breadcrumb');
+          const heroTitle = faqSection.querySelector('.faq-hero-title');
+
+          if (heroBanner) {
+            const bannerTl = gsap.timeline({
+              scrollTrigger: {
+                trigger: heroBanner,
+                start: 'top 86%',
+                once: true,
+              },
+            });
+
+            if (heroImg) {
+              bannerTl.fromTo(
+                heroImg,
+                { scale: isMobile ? 1.04 : 1.07 },
+                { scale: 1, duration: isMobile ? 0.85 : 1.15, ease: 'power2.out', clearProps: 'transform' },
+                0
+              );
+            }
+
+            const heroTexts = [breadcrumb, heroTitle].filter(Boolean);
+            if (heroTexts.length) {
+              bannerTl.from(
+                heroTexts,
+                {
+                  y: 22,
+                  opacity: 0,
+                  duration: 0.72,
+                  stagger: 0.1,
+                  ease: 'power3.out',
+                  clearProps: 'transform,opacity',
+                },
+                0.12
+              );
+            }
+          }
+
+          const split = faqSection.querySelector('.faq-split');
+          if (split) {
+            const splitMedia = split.querySelector('.faq-split-media');
+            const splitImg = split.querySelector('.faq-split-media img');
+            const eyebrow = split.querySelector('.faq-eyebrow');
+            const splitHeading = split.querySelector('.faq-split-heading');
+            const faqItems = split.querySelectorAll('.faq-item');
+
+            const splitTl = gsap.timeline({
+              scrollTrigger: {
+                trigger: split,
+                start: 'top 84%',
+                once: true,
+              },
+            });
+
+            if (splitMedia) {
+              splitTl.fromTo(
+                splitMedia,
+                { clipPath: 'inset(6% 0% 0% 0%)', opacity: 0 },
+                {
+                  clipPath: 'inset(0% 0% 0% 0%)',
+                  opacity: 1,
+                  duration: isMobile ? 0.72 : 0.95,
+                  ease: 'expo.out',
+                  clearProps: 'clipPath,opacity',
+                },
+                0
+              );
+            }
+
+            if (splitImg) {
+              splitTl.fromTo(
+                splitImg,
+                { scale: 1.06 },
+                { scale: 1, duration: isMobile ? 0.8 : 1.15, ease: 'power2.out', clearProps: 'transform' },
+                0.04
+              );
+            }
+
+            const rightHeadings = [eyebrow, splitHeading].filter(Boolean);
+            if (rightHeadings.length) {
+              splitTl.from(
+                rightHeadings,
+                {
+                  y: 20,
+                  opacity: 0,
+                  duration: 0.72,
+                  stagger: 0.09,
+                  ease: 'power3.out',
+                  clearProps: 'transform,opacity',
+                },
+                0.12
+              );
+            }
+
+            if (faqItems.length) {
+              splitTl.from(
+                faqItems,
+                {
+                  y: 16,
+                  opacity: 0,
+                  duration: 0.56,
+                  stagger: 0.06,
+                  ease: 'power3.out',
+                  clearProps: 'transform,opacity',
+                },
+                0.24
+              );
+            }
+          }
+        });
 
         // 12. FOOTER REVEAL
         const footer = document.querySelector('.site-footer');

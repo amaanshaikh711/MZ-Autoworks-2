@@ -17,9 +17,9 @@
   <link rel="canonical" href="https://mzautoworks.in/">
 
   <!-- Favicon -->
-  <link rel="icon" type="image/png" sizes="32x32" href="images/MZ-2.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="images/MZ.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="images/MZ.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png">
   <meta name="theme-color" content="#101010">
 
   <!-- Open Graph / Twitter -->
@@ -28,14 +28,14 @@
     content="Professional car denting, painting, accident restoration, scratch removal & mechanical repairs on Juhu Road near S.N.D.T. College, Mumbai. Free estimates — call +91 77180 71864.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://mzautoworks.in/">
-  <meta property="og:image" content="https://mzautoworks.in/assets/aistudio/Home_Page_Hero_Background_04ebf844.png">
+  <meta property="og:image" content="https://mzautoworks.in/images/hero-background.png">
   <meta property="og:locale" content="en_IN">
   <meta property="og:site_name" content="MZ AutoWorks">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="MZ AutoWorks — Car Denting &amp; Painting Garage in Juhu, Mumbai">
   <meta name="twitter:description"
     content="Trusted car body shop in Juhu, Mumbai for denting, painting, accident repairs & servicing with transparent pricing. Call +91 77180 71864.">
-  <meta name="twitter:image" content="https://mzautoworks.in/assets/aistudio/Home_Page_Hero_Background_04ebf844.png">
+  <meta name="twitter:image" content="https://mzautoworks.in/images/hero-background.png">
 
   <!-- Structured Data Graph: AutoRepair, Organization, WebSite, WebPage & FAQPage (Verified Data Only) -->
   <script type="application/ld+json">
@@ -49,10 +49,10 @@
         "url": "https://mzautoworks.in/",
         "logo": {
           "@type": "ImageObject",
-          "url": "https://mzautoworks.in/assets/aistudio/Premium_MZ_Autoworks_Automotive_Logo_76cb7ba9.png"
+          "url": "https://mzautoworks.in/images/mz-autoworks-logo.png"
         },
         "image": [
-          "https://mzautoworks.in/assets/aistudio/Home_Page_Hero_Background_04ebf844.png",
+          "https://mzautoworks.in/images/hero-background.png",
           "https://mzautoworks.in/images/workshop/mz-autoworks-juhu-workshop-bay.jpg",
           "https://mzautoworks.in/images/workshop/car-spray-paint-booth-mumbai.jpg"
         ],
@@ -113,7 +113,7 @@
         "@id": "https://mzautoworks.in/#organization",
         "name": "MZ AutoWorks",
         "url": "https://mzautoworks.in/",
-        "logo": "https://mzautoworks.in/assets/aistudio/Premium_MZ_Autoworks_Automotive_Logo_76cb7ba9.png",
+        "logo": "https://mzautoworks.in/images/mz-autoworks-logo.png",
         "contactPoint": {
           "@type": "ContactPoint",
           "telephone": "+91-7718071864",
@@ -238,7 +238,7 @@
   <script>
     (function(){try{var m=localStorage.getItem('mz-theme')||'dark';var t=m==='system'?(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):(m==='light'?'light':'dark');document.documentElement.dataset.theme=t;document.documentElement.dataset.themeMode=m;}catch(e){document.documentElement.dataset.theme='dark';document.documentElement.dataset.themeMode='dark';}})();
   </script>
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="/css/styles.css">
 </head>
 
 <body>
@@ -248,8 +248,10 @@
   <header class="site-header">
     <div class="container nav-inner">
       <a href="index.html" class="brand-logo" aria-label="MZ AutoWorks Home">
-        <img src="/assets/aistudio/Premium_MZ_Autoworks_Automotive_Logo_76cb7ba9.png"
-          alt="MZ AutoWorks — Car Denting, Painting & Restoration Juhu Mumbai" class="brand-logo-img" width="180" height="52">
+        <img src="/images/mz-autoworks-logo.png"
+          alt="MZ AutoWorks — Car Denting, Painting & Restoration Juhu Mumbai" class="brand-logo-img brand-logo-dark" width="180" height="52">
+        <img src="/images/MZ%20Autoworks%20Light%20Mode%20Logo.png"
+          alt="" aria-hidden="true" class="brand-logo-img brand-logo-light" width="180" height="52" decoding="async">
       </a>
 
       <nav class="nav-desktop" aria-label="Primary navigation">
@@ -360,15 +362,16 @@
 
   <main id="main-content">
 
-    <!-- 2. CINEMATIC HERO SECTION (Exact Supplied Desktop + Mobile Hero Backgrounds) -->
+    <!-- 2. CINEMATIC HERO SECTION (Desktop Split + Mobile Editorial Stack) -->
     <section class="home-hero">
       <div class="home-hero-media">
-        <picture class="home-hero-picture">
-          <source media="(max-width: 899px)" srcset="/assets/aistudio/Home_Page_Hero_Background_-_mobile_df91e194.png">
-          <img src="/assets/aistudio/Home_Page_Hero_Background_04ebf844.png"
+        <picture class="home-hero-picture home-hero-picture-dark">
+          <source media="(max-width: 767px)" srcset="/images/hero-background-mobile.png">
+          <img src="/images/hero-background.png"
             alt="MZ AutoWorks automotive body repair, denting, painting and restoration workshop in Juhu, Mumbai"
             class="home-hero-img" fetchpriority="high" decoding="async">
         </picture>
+        <div class="home-hero-light-layer" aria-hidden="true"></div>
         <div class="home-hero-scrim" aria-hidden="true"></div>
       </div>
 
@@ -745,132 +748,158 @@
       </div>
     </section>
 
-    <!-- 9. AEO / GEO FREQUENTLY ASKED QUESTIONS (10 Genuine Customer Questions) -->
-    <section class="section section-alt" id="faq">
-      <div class="container">
-        <div class="section-header reveal">
-          <span class="section-eyebrow">Frequently Asked Questions</span>
-          <h2>Common Questions About MZ AutoWorks in Juhu</h2>
-          <p>Clear, direct answers about our location, repair services, estimates, and workshop timings.</p>
+    <!-- 9. AEO / GEO FREQUENTLY ASKED QUESTIONS (10 Genuine Customer Questions — Luxury Split Editorial Layout) -->
+    <section class="faq-section" id="faq" aria-labelledby="faq-hero-heading">
+      <!-- Full-Width Automotive FAQ Hero Banner -->
+      <div class="faq-hero-banner">
+        <div class="faq-hero-media">
+          <img src="/images/workshop/mercedes-maybach.jpg"
+            alt="Mercedes-Maybach luxury sedan serviced and detailed to factory perfection at MZ AutoWorks"
+            loading="lazy" decoding="async" width="1080" height="1350">
+          <div class="faq-hero-overlay" aria-hidden="true"></div>
+        </div>
+        <div class="container faq-hero-inner">
+          <nav class="faq-hero-breadcrumb" aria-label="FAQ breadcrumb">
+            <a href="index.html">Home</a>
+            <span class="faq-breadcrumb-sep" aria-hidden="true"></span>
+            <span class="faq-breadcrumb-current">FAQs</span>
+          </nav>
+          <h2 id="faq-hero-heading" class="faq-hero-title">FREQUENTLY ASKED QUESTIONS</h2>
+        </div>
+      </div>
+
+      <!-- 50/50 Split FAQ Composition -->
+      <div class="faq-split">
+        <div class="faq-split-media">
+          <img src="/images/workshop/car-polishing-detailing-bay.jpg"
+            alt="MZ AutoWorks technician machine-polishing a luxury Mercedes-Benz in our Juhu, Mumbai detailing bay"
+            loading="lazy" decoding="async" width="1376" height="768">
         </div>
 
-        <div class="faq-list reveal">
-          <div class="faq-item open">
-            <button type="button" class="faq-trigger" aria-expanded="true">
-              <span>1. Where is MZ AutoWorks located?</span>
-              <i class="fas fa-chevron-down"></i>
-            </button>
-            <div class="faq-panel">
-              <div class="faq-panel-inner">
-                MZ AutoWorks is physically located in <strong>Juhu, Mumbai</strong> at <strong>Mangela Wadi Lane, Wasanti Service Center, Juhu Road, Near S.N.D.T. College, Mumbai, Maharashtra 400049</strong>. Situated right off Juhu Road bordering Santacruz West, our garage is easy to reach from Vile Parle, Santacruz West, Khar West, Bandra West, and Andheri West. <a href="contact.html" class="text-link" style="display:inline-flex;margin-left:0.3rem;">View map &amp; directions</a>
-              </div>
-            </div>
+        <div class="faq-split-content">
+          <div class="faq-split-header">
+            <span class="faq-eyebrow">[ FREQUENTLY ASKED QUESTIONS ]</span>
+            <h3 class="faq-split-heading">YOUR QUESTIONS,<br>OUR EXPERT<br>ANSWERS</h3>
           </div>
 
-          <div class="faq-item">
-            <button type="button" class="faq-trigger" aria-expanded="false">
-              <span>2. Does MZ AutoWorks provide car denting and painting in Juhu?</span>
-              <i class="fas fa-chevron-down"></i>
-            </button>
-            <div class="faq-panel">
-              <div class="faq-panel-inner">
-                Yes. We specialize in <a href="service-denting-painting.html" class="text-link" style="display:inline-flex;">car denting and painting in Juhu</a>, including paintless dent removal, door and fender reshaping, bumper restoration, computerized factory color matching, and dust-controlled spray booth painting.
+          <div class="faq-list">
+            <div class="faq-item open">
+              <button type="button" class="faq-trigger" aria-expanded="true">
+                <span class="faq-question-label"><span class="faq-num">01.</span><span class="faq-question-text">Where is MZ AutoWorks located?</span></span>
+                <span class="faq-icon-box" aria-hidden="true"></span>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-panel-inner">
+                  MZ AutoWorks is physically located in <strong>Juhu, Mumbai</strong> at <strong>Mangela Wadi Lane, Wasanti Service Center, Juhu Road, Near S.N.D.T. College, Mumbai, Maharashtra 400049</strong>. Situated right off Juhu Road bordering Santacruz West, our garage is easy to reach from Vile Parle, Santacruz West, Khar West, Bandra West, and Andheri West. <a href="contact.html" class="text-link" style="display:inline-flex;margin-left:0.3rem;">View map &amp; directions</a>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="faq-item">
-            <button type="button" class="faq-trigger" aria-expanded="false">
-              <span>3. Does the workshop offer accident repair?</span>
-              <i class="fas fa-chevron-down"></i>
-            </button>
-            <div class="faq-panel">
-              <div class="faq-panel-inner">
-                Yes. Our <a href="service-accident-repair.html" class="text-link" style="display:inline-flex;">accident repair service</a> covers damage assessment, structural frame straightening, panel replacement, collision-related mechanical work, color-matched painting, and insurance claim documentation support.
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span class="faq-question-label"><span class="faq-num">02.</span><span class="faq-question-text">Does MZ AutoWorks provide car denting and painting in Juhu?</span></span>
+                <span class="faq-icon-box" aria-hidden="true"></span>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-panel-inner">
+                  Yes. We specialize in <a href="service-denting-painting.html" class="text-link" style="display:inline-flex;">car denting and painting in Juhu</a>, including paintless dent removal, door and fender reshaping, bumper restoration, computerized factory color matching, and dust-controlled spray booth painting.
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="faq-item">
-            <button type="button" class="faq-trigger" aria-expanded="false">
-              <span>4. Can I get a quotation before repairing my car?</span>
-              <i class="fas fa-chevron-down"></i>
-            </button>
-            <div class="faq-panel">
-              <div class="faq-panel-inner">
-                Yes. You can request a free, transparent estimate before approving any work by uploading photos on our <a href="get-a-quote.html" class="text-link" style="display:inline-flex;">Get a Quote page</a>, messaging us on WhatsApp at <a href="tel:+917718071864" style="color:var(--accent-orange);">+91 77180 71864</a>, or driving in for a free workshop inspection.
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span class="faq-question-label"><span class="faq-num">03.</span><span class="faq-question-text">Does the workshop offer accident repair?</span></span>
+                <span class="faq-icon-box" aria-hidden="true"></span>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-panel-inner">
+                  Yes. Our <a href="service-accident-repair.html" class="text-link" style="display:inline-flex;">accident repair service</a> covers damage assessment, structural frame straightening, panel replacement, collision-related mechanical work, color-matched painting, and insurance claim documentation support.
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="faq-item">
-            <button type="button" class="faq-trigger" aria-expanded="false">
-              <span>5. Does the garage repair scratches and bumper damage?</span>
-              <i class="fas fa-chevron-down"></i>
-            </button>
-            <div class="faq-panel">
-              <div class="faq-panel-inner">
-                Yes. Light scratches, wash swirls, and oxidation can often be removed via <a href="service-scratch-removal.html" class="text-link" style="display:inline-flex;">multi-stage scratch removal and polishing</a> without repainting. Scuffed or dented bumpers are repaired and color-matched whenever structurally sound, avoiding unnecessary replacement costs.
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span class="faq-question-label"><span class="faq-num">04.</span><span class="faq-question-text">Can I get a quotation before repairing my car?</span></span>
+                <span class="faq-icon-box" aria-hidden="true"></span>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-panel-inner">
+                  Yes. You can request a free, transparent estimate before approving any work by uploading photos on our <a href="get-a-quote.html" class="text-link" style="display:inline-flex;">Get a Quote page</a>, messaging us on WhatsApp at <a href="tel:+917718071864" style="color:var(--accent-orange);">+91 77180 71864</a>, or driving in for a free workshop inspection.
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="faq-item">
-            <button type="button" class="faq-trigger" aria-expanded="false">
-              <span>6. How can I contact MZ AutoWorks?</span>
-              <i class="fas fa-chevron-down"></i>
-            </button>
-            <div class="faq-panel">
-              <div class="faq-panel-inner">
-                Call or WhatsApp us directly at <strong><a href="tel:+917718071864" style="color:var(--accent-orange);">+91 77180 71864</a></strong>, email <strong><a href="mailto:info@mzautoworks.in" style="color:var(--accent-orange);">info@mzautoworks.in</a></strong>, or use our <a href="contact.html" class="text-link" style="display:inline-flex;">Contact page</a>. We are open Monday to Saturday from 9:00 AM to 7:00 PM IST (closed Sundays).
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span class="faq-question-label"><span class="faq-num">05.</span><span class="faq-question-text">Does the garage repair scratches and bumper damage?</span></span>
+                <span class="faq-icon-box" aria-hidden="true"></span>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-panel-inner">
+                  Yes. Light scratches, wash swirls, and oxidation can often be removed via <a href="service-scratch-removal.html" class="text-link" style="display:inline-flex;">multi-stage scratch removal and polishing</a> without repainting. Scuffed or dented bumpers are repaired and color-matched whenever structurally sound, avoiding unnecessary replacement costs.
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="faq-item">
-            <button type="button" class="faq-trigger" aria-expanded="false">
-              <span>7. How do I reach the workshop?</span>
-              <i class="fas fa-chevron-down"></i>
-            </button>
-            <div class="faq-panel">
-              <div class="faq-panel-inner">
-                Drive along Juhu Road toward S.N.D.T. Women's University (S.N.D.T. College) and turn into Mangela Wadi Lane at Wasanti Service Center (Juhu, Mumbai 400049). <a href="https://goo.gl/maps/bH7v5q8c7fC2" target="_blank" rel="noopener" class="text-link" style="display:inline-flex;margin-left:0.3rem;">Open turn-by-turn Google Maps directions</a>
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span class="faq-question-label"><span class="faq-num">06.</span><span class="faq-question-text">How can I contact MZ AutoWorks?</span></span>
+                <span class="faq-icon-box" aria-hidden="true"></span>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-panel-inner">
+                  Call or WhatsApp us directly at <strong><a href="tel:+917718071864" style="color:var(--accent-orange);">+91 77180 71864</a></strong>, email <strong><a href="mailto:info@mzautoworks.in" style="color:var(--accent-orange);">info@mzautoworks.in</a></strong>, or use our <a href="contact.html" class="text-link" style="display:inline-flex;">Contact page</a>. We are open Monday to Saturday from 9:00 AM to 7:00 PM IST (closed Sundays).
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="faq-item">
-            <button type="button" class="faq-trigger" aria-expanded="false">
-              <span>8. Does the garage offer affordable repair options?</span>
-              <i class="fas fa-chevron-down"></i>
-            </button>
-            <div class="faq-panel">
-              <div class="faq-panel-inner">
-                Yes. MZ AutoWorks is built around practical, middle-class-friendly pricing without compromising paint or safety quality. We explain repair-vs-replace options upfront and give itemized estimates with zero hidden charges.
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span class="faq-question-label"><span class="faq-num">07.</span><span class="faq-question-text">How do I reach the workshop?</span></span>
+                <span class="faq-icon-box" aria-hidden="true"></span>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-panel-inner">
+                  Drive along Juhu Road toward S.N.D.T. Women's University (S.N.D.T. College) and turn into Mangela Wadi Lane at Wasanti Service Center (Juhu, Mumbai 400049). <a href="https://goo.gl/maps/bH7v5q8c7fC2" target="_blank" rel="noopener" class="text-link" style="display:inline-flex;margin-left:0.3rem;">Open turn-by-turn Google Maps directions</a>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="faq-item">
-            <button type="button" class="faq-trigger" aria-expanded="false">
-              <span>9. What information is required to request a repair estimate?</span>
-              <i class="fas fa-chevron-down"></i>
-            </button>
-            <div class="faq-panel">
-              <div class="faq-panel-inner">
-                Just provide your name, 10-digit mobile number, vehicle brand and model, the service needed, a brief note on the issue, and 2–5 clear daylight photos of the damaged panel via our <a href="get-a-quote.html" class="text-link" style="display:inline-flex;">quote form</a> or WhatsApp.
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span class="faq-question-label"><span class="faq-num">08.</span><span class="faq-question-text">Does the garage offer affordable repair options?</span></span>
+                <span class="faq-icon-box" aria-hidden="true"></span>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-panel-inner">
+                  Yes. MZ AutoWorks is built around practical, middle-class-friendly pricing without compromising paint or safety quality. We explain repair-vs-replace options upfront and give itemized estimates with zero hidden charges.
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="faq-item">
-            <button type="button" class="faq-trigger" aria-expanded="false">
-              <span>10. Which car brands does the workshop service?</span>
-              <i class="fas fa-chevron-down"></i>
-            </button>
-            <div class="faq-panel">
-              <div class="faq-panel-inner">
-                We service all major Indian and global car brands — including Maruti Suzuki, Hyundai, Tata, Honda, Mahindra, Toyota, Kia, Volkswagen, Skoda, Mercedes-Benz, BMW, and Audi — covering hatchbacks, sedans, and SUVs for bodywork, <a href="service-full-body-painting.html" class="text-link" style="display:inline-flex;">full body painting</a>, <a href="service-mechanical-repairs.html" class="text-link" style="display:inline-flex;">mechanical repairs</a>, and <a href="service-maintenance.html" class="text-link" style="display:inline-flex;">periodic servicing</a>.
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span class="faq-question-label"><span class="faq-num">09.</span><span class="faq-question-text">What information is required to request a repair estimate?</span></span>
+                <span class="faq-icon-box" aria-hidden="true"></span>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-panel-inner">
+                  Just provide your name, 10-digit mobile number, vehicle brand and model, the service needed, a brief note on the issue, and 2–5 clear daylight photos of the damaged panel via our <a href="get-a-quote.html" class="text-link" style="display:inline-flex;">quote form</a> or WhatsApp.
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span class="faq-question-label"><span class="faq-num">10.</span><span class="faq-question-text">Which car brands does the workshop service?</span></span>
+                <span class="faq-icon-box" aria-hidden="true"></span>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-panel-inner">
+                  We service all major Indian and global car brands — including Maruti Suzuki, Hyundai, Tata, Honda, Mahindra, Toyota, Kia, Volkswagen, Skoda, Mercedes-Benz, BMW, and Audi — covering hatchbacks, sedans, and SUVs for bodywork, <a href="service-full-body-painting.html" class="text-link" style="display:inline-flex;">full body painting</a>, <a href="service-mechanical-repairs.html" class="text-link" style="display:inline-flex;">mechanical repairs</a>, and <a href="service-maintenance.html" class="text-link" style="display:inline-flex;">periodic servicing</a>.
+                </div>
               </div>
             </div>
           </div>
@@ -903,7 +932,7 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a href="index.html" aria-label="MZ AutoWorks Home">
-            <img src="/assets/aistudio/Premium_MZ_Autoworks_Automotive_Logo_76cb7ba9.png"
+            <img src="/images/mz-autoworks-logo.png"
               alt="MZ AutoWorks Logo" class="footer-logo-img" width="170" height="48" loading="lazy">
           </a>
           <p>Family-owned car repair and auto body workshop in Juhu, Mumbai with 15+ years of expertise in denting, painting, accident restoration, and mechanical servicing.</p>
@@ -966,7 +995,7 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
-  <script src="js/script.js" defer></script>
+  <script src="/js/script.js" defer></script>
 </body>
 
 </html>
