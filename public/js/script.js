@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (mode === 'system') {
       return systemLightQuery.matches ? 'light' : 'dark';
     }
-    return mode === 'light' ? 'light' : 'dark';
+    return mode === 'dark' ? 'dark' : 'light';
   }
 
   function getSavedThemeMode() {
@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch {
       // Ignore storage access errors in private browsing
     }
-    return 'dark';
+    return 'light';
   }
 
   function syncThemeControls(mode, effectiveTheme) {
@@ -86,10 +86,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function applyTheme(mode, { animate = false, persist = true } = {}) {
-    const normalizedMode = mode === 'light' || mode === 'dark' || mode === 'system' ? mode : 'dark';
+    const normalizedMode = mode === 'light' || mode === 'dark' || mode === 'system' ? mode : 'light';
     const effectiveTheme = resolveEffectiveTheme(normalizedMode);
     const root = document.documentElement;
-    const currentEffective = root.dataset.theme === 'light' ? 'light' : 'dark';
+    const currentEffective = root.dataset.theme === 'dark' ? 'dark' : 'light';
     const themeChanged = currentEffective !== effectiveTheme;
 
     if (!animate || !themeChanged || prefersReducedMotion) {
@@ -161,7 +161,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Desktop Navbar Sun/Moon Toggle
   document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const currentEffective = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+      const currentEffective = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
       const nextMode = currentEffective === 'light' ? 'dark' : 'light';
       applyTheme(nextMode, { animate: true, persist: true });
     });
