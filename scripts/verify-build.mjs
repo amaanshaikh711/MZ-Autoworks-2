@@ -37,7 +37,10 @@ for (const rel of requiredFiles) {
   }
 }
 
-const htmlFiles = fs.readdirSync(publicDir).filter((f) => f.endsWith('.html'));
+const verificationHtmlRegex = /^google[a-f0-9]+\.html$/i;
+const htmlFiles = fs
+  .readdirSync(publicDir)
+  .filter((f) => f.endsWith('.html') && !verificationHtmlRegex.test(f));
 const attrRegex = /(?:src|href|srcset|data-lightbox-src)="([^"]+)"/g;
 
 for (const file of htmlFiles) {
