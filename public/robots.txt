@@ -16,4 +16,4 @@ Allow: /
 User-agent: Google-Extended
 Allow: /
 
-Sitemap: https://mzautoworks.in/sitemap.xml
+Sitemap: https://mz-autoworks-2.vercel.app/sitemap.xml
